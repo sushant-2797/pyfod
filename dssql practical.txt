@@ -1,0 +1,2050 @@
+slip1
+1.Consider the following database:
+Book (Book_no, title, author, price, year_published) Customer (cid, cname, addr)
+Relation between Book and Customer is Many to Many with quantity as descriptive
+attribute.
+A) Create above database in PostgreSQL and insert sufficient records. and
+Execute the following queries in PostGreSQL
+i) Display customer details staying at “Pune”.
+ii) Display the average price of a book.
+B) Write a function, to define a cursor to print the details of the Books published in year
+2024.
+-- BOOK TABLE
+CREATE TABLE Book (
+    book_no SERIAL PRIMARY KEY,
+    title VARCHAR(100),
+    author VARCHAR(100),
+    price NUMERIC(10,2),
+    year_published INT
+);
+
+-- CUSTOMER TABLE
+CREATE TABLE Customer (
+    cid SERIAL PRIMARY KEY,
+    cname VARCHAR(100),
+    addr VARCHAR(100)
+);
+
+-- MANY–TO–MANY RELATION WITH QUANTITY AS DESCRIPTIVE ATTRIBUTE
+CREATE TABLE Book_Customer (
+    book_no INT REFERENCES Book(book_no),
+    cid INT REFERENCES Customer(cid),
+    quantity INT,
+    PRIMARY KEY (book_no, cid)
+);INSERT INTO Book (title, author, price, year_published) VALUES
+('Database Systems', 'Elmasri', 550.00, 2024),
+('Operating Systems', 'Silberschatz', 620.00, 2022),
+('Clean Code', 'Robert Martin', 450.00, 2020),
+('AI Fundamentals', 'Russell', 700.00, 2024);
+
+INSERT INTO Customer (cname, addr) VALUES
+('Rahul Patil', 'Pune'),
+('Sneha Kulkarni', 'Mumbai'),
+('Rohan Deshmukh', 'Pune');
+
+INSERT INTO Book_Customer VALUES
+(1, 1, 2),
+(2, 1, 1),
+(3, 2, 3),
+(1, 3, 1),
+(4, 3, 2);
+
+1)SELECT * FROM Customer WHERE addr = 'Pune';
+2)SELECT AVG(price) AS average_book_price FROM Book;
+3)CREATE OR REPLACE FUNCTION print_books_2024()
+RETURNS VOID AS $$
+DECLARE
+    book_record RECORD;
+    cur_books CURSOR FOR
+        SELECT book_no, title, author, price
+        FROM Book
+        WHERE year_published = 2024;
+BEGIN
+    OPEN cur_books;
+
+    LOOP
+        FETCH cur_books INTO book_record;
+        EXIT WHEN NOT FOUND;
+
+        RAISE NOTICE 'Book No: %, Title: %, Author: %, Price: %',
+            book_record.book_no,
+            book_record.title,
+            book_record.author,
+            book_record.price;
+    END LOOP;
+
+    CLOSE cur_books;
+END;
+$$ LANGUAGE plpgsql;
+
+EXECUTE:SELECT print_books_2024();
+
+slip2
+2.Consider the following database:
+Employee(eno, ename, designation, salary) Department(dno, dname, location)
+The relationship is as follows: Employee-Department: many-to-one. Location should not be
+null.
+A) Create above database in PostgreSQL and insert sufficient records. and
+Execute the following queries in PostGreSQL
+i) List the details of all the departments located at city .
+ii) Create a view to display the details of employees whose names ends with an alphabet “r”.
+B) Write a stored function using cursors to display all the details of Employee whose salary is
+more than 80,000.
+-- DEPARTMENT TABLE
+CREATE TABLE Department (
+    dno SERIAL PRIMARY KEY,
+    dname VARCHAR(100),
+    location VARCHAR(100) NOT NULL
+);
+
+-- EMPLOYEE TABLE
+CREATE TABLE Employee (
+    eno SERIAL PRIMARY KEY,
+    ename VARCHAR(100),
+    designation VARCHAR(100),
+    salary NUMERIC(10,2),
+    dno INT REFERENCES Department(dno)
+);
+INSERT INTO Department (dname, location) VALUES
+('HR', 'Pune'),
+('Finance', 'Mumbai'),
+('IT', 'Delhi'),
+('Marketing', 'Pune');
+
+INSERT INTO Employee (ename, designation, salary, dno) VALUES
+('Rohit Kumar', 'Manager', 90000, 1),
+('Sneha Mehar', 'Analyst', 75000, 2),
+('Anwar', 'Developer', 82000, 3),
+('Sameer', 'Tester', 60000, 3),
+('Peter', 'Developer', 95000, 2),
+('Kedar', 'Designer', 50000, 4);
+1)SELECT * FROM Department WHERE location = 'Pune';
+2)CREATE VIEW emp_name_ending_r ASSELECT * FROM Employee WHERE ename LIKE '%r';
+3)CREATE OR REPLACE FUNCTION print_high_salary_employees()
+RETURNS VOID AS $$
+DECLARE
+    emp_rec RECORD;
+
+    emp_cursor CURSOR FOR
+        SELECT eno, ename, designation, salary, dno
+        FROM Employee
+        WHERE salary > 80000;
+BEGIN
+    OPEN emp_cursor;
+
+    LOOP
+        FETCH emp_cursor INTO emp_rec;
+        EXIT WHEN NOT FOUND;
+
+        RAISE NOTICE 'Eno: %, Name: %, Designation: %, Salary: %, Dept: %',
+            emp_rec.eno,
+            emp_rec.ename,
+            emp_rec.designation,
+            emp_rec.salary,
+            emp_rec.dno;
+    END LOOP;
+
+    CLOSE emp_cursor;
+END;
+$$ LANGUAGE plpgsql;
+
+slip3
+3.Consider the following database:
+Customer (cust_no, cust_name, city)
+product (product_no, pname, price) price should be &gt; 0.
+Relation between Customer and product is Many to Many.
+A) Create above database in PostgreSQL and insert sufficient records. and
+Execute the following queries in PostGreSQL
+i) Create a view to display all customers whose name ends with &#39;A&#39;.
+ii) Increase price of all products by 5%.
+B) Create a stored Function which return maximum price in product.
+-- CUSTOMER TABLE
+CREATE TABLE Customer (
+    cust_no SERIAL PRIMARY KEY,
+    cust_name VARCHAR(100),
+    city VARCHAR(100)
+);
+
+-- PRODUCT TABLE
+CREATE TABLE Product (
+    product_no SERIAL PRIMARY KEY,
+    pname VARCHAR(100),
+    price NUMERIC(10,2) CHECK (price > 0)   -- price must be > 0
+);
+
+-- MANY-TO-MANY RELATION: CUSTOMER_BUYS_PRODUCT
+CREATE TABLE Customer_Product (
+    cust_no INT REFERENCES Customer(cust_no),
+    product_no INT REFERENCES Product(product_no),
+    PRIMARY KEY (cust_no, product_no)
+);
+
+INSERT INTO Customer (cust_name, city) VALUES
+('Meera', 'Pune'),
+('Asha', 'Mumbai'),
+('Ritika', 'Delhi'),
+('Sneha', 'Chennai'),
+('Geeta', 'Pune');
+
+INSERT INTO Product (pname, price) VALUES
+('Laptop', 50000),
+('Keyboard', 1200),
+('Mouse', 800),
+('Tablet', 22000),
+('Monitor', 9500);
+
+INSERT INTO Customer_Product VALUES
+(1,1),
+(1,2),
+(2,1),
+(3,4),
+(4,5),
+(5,3);
+
+1)CREATE VIEW customer_name_ending_A AS
+SELECT *
+FROM Customer
+WHERE cust_name ILIKE '%A';
+To view records:
+SELECT * FROM customer_name_ending_A;
+2)UPDATE Product
+SET price = price * 1.05;
+To verify:
+SELECT * FROM Product;
+3)CREATE OR REPLACE FUNCTION get_max_product_price()
+RETURNS NUMERIC AS $$
+DECLARE
+    max_price NUMERIC;
+BEGIN
+    SELECT MAX(price) INTO max_price
+    FROM Product;
+
+    RETURN max_price;
+END;
+$$ LANGUAGE plpgsql;
+
+To execute the function:
+SELECT get_max_product_price();
+
+slip4
+4.Consider the following database:
+Student (sno , s_name, s_class) s_class can be either &quot;FY&quot;, &quot;SY&quot; or &quot;TY&quot; Teacher (tno ,
+t_name, yrs_experience )
+The relationship is as follows: Student-Teacher: M-M with descriptive attribute subject.
+
+A) Create above database in PostgreSQL and insert sufficient records. and
+Execute the following queries in PostGreSQL
+i) List all students studying in class “TY”.
+ii) Delete record of student whose sno = 101.
+B) Write a stored function to take teacher name as input and returns the years of
+experience of that teacher. Raise Exception for an Invalid teacher no.
+-- STUDENT TABLE
+CREATE TABLE Student (
+    sno INT PRIMARY KEY,
+    s_name VARCHAR(100),
+    s_class VARCHAR(5) CHECK (s_class IN ('FY', 'SY', 'TY'))
+);
+
+-- TEACHER TABLE
+CREATE TABLE Teacher (
+    tno INT PRIMARY KEY,
+    t_name VARCHAR(100),
+    yrs_experience INT
+);
+
+-- MANY-TO-MANY RELATION WITH SUBJECT AS DESCRIPTIVE ATTRIBUTE
+CREATE TABLE Student_Teacher (
+    sno INT REFERENCES Student(sno),
+    tno INT REFERENCES Teacher(tno),
+    subject VARCHAR(100),
+    PRIMARY KEY (sno, tno)
+);
+INSERT INTO Student VALUES
+(101, 'Rohan', 'TY'),
+(102, 'Meera', 'SY'),
+(103, 'Asha', 'FY'),
+(104, 'Sameer', 'TY'),
+(105, 'Neha', 'SY');
+
+INSERT INTO Teacher VALUES
+(1, 'Mr. Joshi', 12),
+(2, 'Mrs. Patil', 8),
+(3, 'Mr. Khan', 15);
+
+INSERT INTO Student_Teacher VALUES
+(101, 1, 'Mathematics'),
+(102, 2, 'English'),
+(104, 3, 'Physics'),
+(103, 1, 'Mathematics');
+
+1)SELECT *
+FROM Student
+WHERE s_class = 'TY';
+
+2)DELETE FROM Student_Teacher WHERE sno = 101;
+DELETE FROM Student WHERE sno = 101;
+
+3)CREATE OR REPLACE FUNCTION get_experience_by_teacher(t_name_input VARCHAR)
+RETURNS INT AS $$
+DECLARE
+    exp INT;
+BEGIN
+    SELECT yrs_experience INTO exp
+    FROM Teacher
+    WHERE t_name = t_name_input;
+
+    -- If no matching teacher found
+    IF exp IS NULL THEN
+        RAISE EXCEPTION 'Invalid teacher name: %', t_name_input;
+    END IF;
+
+    RETURN exp;
+END;
+$$ LANGUAGE plpgsql;
+
+Execute the function:
+SELECT get_experience_by_teacher('Mr. Joshi');
+
+slip5
+5.Consider the following database:
+Professor (prof_no, prof_name, designation, salary) Department (dno, dname, location)
+The relationship is as follows: Department-Professor: one to many.
+A) Create above database in PostgreSQL and insert sufficient records. and
+Execute the following queries in PostGreSQL
+i) Create a view to display the details of all the departments located at…….
+ii) Create a view to display the details of professors whose names ends with an alphabet “r”.
+B) Create a stored Function to display details of all professors working in “Computer
+“Department. (Raise Exception for an Invalid salary.)
+
+-- DEPARTMENT TABLE
+CREATE TABLE Department (
+    dno SERIAL PRIMARY KEY,
+    dname VARCHAR(100),
+    location VARCHAR(100)
+);
+
+-- PROFESSOR TABLE  (One Department → Many Professors)
+CREATE TABLE Professor (
+    prof_no SERIAL PRIMARY KEY,
+    prof_name VARCHAR(100),
+    designation VARCHAR(100),
+    salary NUMERIC(10,2),
+    dno INT REFERENCES Department(dno)
+);
+
+INSERT INTO Department (dname, location) VALUES
+('Computer', 'Pune'),
+('Mechanical', 'Mumbai'),
+('Electronics', 'Delhi'),
+('Civil', 'Pune');
+
+INSERT INTO Professor (prof_name, designation, salary, dno) VALUES
+('Raghav Kumar', 'Associate Prof', 90000, 1),
+('Sameer', 'Assistant Prof', 75000, 1),
+('Peter', 'Professor', 120000, 2),
+('Akbar', 'Lecturer', 65000, 3),
+('Jagdeesh', 'Professor', 110000, 4);
+
+1)CREATE VIEW dept_in_pune AS
+SELECT *
+FROM Department
+WHERE location = 'Pune';
+To see the result:
+
+2)SELECT * FROM dept_in_pune;
+CREATE VIEW prof_name_ending_r AS
+SELECT *
+FROM Professor
+WHERE prof_name ILIKE '%r';
+To view records:
+SELECT * FROM prof_name_ending_r;
+3)CREATE OR REPLACE FUNCTION show_computer_professors()
+RETURNS TABLE (
+    prof_no INT,
+    prof_name VARCHAR,
+    designation VARCHAR,
+    salary NUMERIC,
+    dept_name VARCHAR
+) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT p.prof_no, p.prof_name, p.designation, p.salary, d.dname
+    FROM Professor p
+    JOIN Department d ON p.dno = d.dno
+    WHERE d.dname = 'Computer';
+
+    -- Check for invalid salaries
+    IF EXISTS (SELECT 1 FROM Professor WHERE salary <= 0) THEN
+        RAISE EXCEPTION 'Invalid salary found in Professor table!';
+    END IF;
+
+END;
+$$ LANGUAGE plpgsql;
+
+Execute the Function
+SELECT * FROM show_computer_professors();
+
+slip6
+6.Consider the following database:
+Student (rollno, sname, class, timetable, mobileno) Lab (LabNo, LabName, capacity,
+equipment)
+The relationship is as follows: Student-Lab: Many-to-one. Capacity should not be null.
+A) Create above database in PostgreSQL and insert sufficient records.
+Execute the following queries in PostGreSQL
+i) Create a view to display all LabName whose Capacity is greater than 50.
+ii) List all Student Name who are in LabNo .
+B) Write a function to accept lab number from user as parameter. ” if user enters
+C) Invalid lab number then raise an user defined exception “Invalid_Lab_No” otherwise
+display the student details of the same lab.
+
+A) Create Database & Tables in PostgreSQL
+1. Create Tables
+CREATE TABLE Lab (
+    LabNo INT PRIMARY KEY,
+    LabName VARCHAR(50),
+    capacity INT NOT NULL,
+    equipment VARCHAR(100)
+);
+
+CREATE TABLE Student (
+    rollno INT PRIMARY KEY,
+    sname VARCHAR(50),
+    class VARCHAR(20),
+    timetable VARCHAR(50),
+    mobileno VARCHAR(15),
+    LabNo INT REFERENCES Lab(LabNo)
+);
+
+2. Insert Sample Records
+INSERT INTO Lab VALUES
+(1, 'Computer Lab', 60, 'PC, Projector'),
+(2, 'Electronics Lab', 45, 'Oscilloscope'),
+(3, 'Mechanical Lab', 80, 'Lathe Machine'),
+(4, 'Physics Lab', 30, 'Instruments');
+
+INSERT INTO Student VALUES
+(101, 'Sujal', 'TYBSc', 'Mon-Wed', '9876543210', 1),
+(102, 'Amit', 'SYBSc', 'Tue-Fri', '9123456780', 1),
+(103, 'Riya', 'FYBSc', 'Mon-Fri', '9988776655', 3),
+(104, 'Neha', 'TYBSc', 'Tue-Thu', '9876501234', 2),
+(105, 'Rahul', 'FYBSc', 'Wed-Fri', '9001234567', 3);
+
+A(i) Create a view to display all LabName whose Capacity > 50
+
+CREATE VIEW HighCapacityLabs AS
+SELECT LabName, capacity
+FROM Lab
+WHERE capacity > 50;
+
+SELECT * FROM HighCapacityLabs;
+
+Create Function
+
+CREATE OR REPLACE FUNCTION get_students_by_lab(p_labno INT)
+RETURNS TABLE(rollno INT, sname VARCHAR, class VARCHAR, timetable VARCHAR, mobileno VARCHAR) AS
+$$
+DECLARE
+    lab_count INT;
+    Invalid_Lab_No EXCEPTION;
+BEGIN
+    -- Check if lab number exists
+    SELECT COUNT(*) INTO lab_count FROM Lab WHERE LabNo = p_labno;
+
+    IF lab_count = 0 THEN
+        RAISE Invalid_Lab_No USING MESSAGE = 'Invalid_Lab_No: Lab number does not exist';
+    END IF;
+
+    -- Return student details
+    RETURN QUERY
+    SELECT rollno, sname, class, timetable, mobileno
+    FROM Student
+    WHERE LabNo = p_labno;
+
+END;
+$$ LANGUAGE plpgsql;
+
+slip7
+7.Consider the following database:
+Car (car_code, c_name, c_price, color_type) color_type can be “metallic” or “solid”
+Customer (cust_code, cust_name, cust_address)
+The relationship is as follows: Customer and car: one-to-many.
+A) Create above database in PostgreSQL and insert sufficient records and
+Execute the following queries in PostGreSQL
+i) Create a view to display the names of all Customers whose name start with “B”.
+ii) Give the list of all customers staying in ShivajiNagar.
+
+B) Write a stored function to display details of all metallic coloured cars having price in the
+range 100000 to 500000.
+
+A) Create Tables & Insert Records
+1. Create Tables
+CREATE TABLE Car (
+    car_code INT PRIMARY KEY,
+    c_name VARCHAR(50),
+    c_price INT,
+    color_type VARCHAR(20) CHECK (color_type IN ('metallic', 'solid'))
+);
+
+CREATE TABLE Customer (
+    cust_code INT PRIMARY KEY,
+    cust_name VARCHAR(50),
+    cust_address VARCHAR(100),
+    car_code INT REFERENCES Car(car_code)
+);
+
+2. Insert Sample Records
+INSERT INTO Car VALUES
+(1, 'Swift', 450000, 'metallic'),
+(2, 'Baleno', 600000, 'solid'),
+(3, 'i20', 520000, 'metallic'),
+(4, 'Alto', 300000, 'solid'),
+(5, 'Tiago', 480000, 'metallic');
+
+INSERT INTO Customer VALUES
+(101, 'Bharat', 'ShivajiNagar', 1),
+(102, 'Ravi', 'Kothrud', 3),
+(103, 'Bhakti', 'ShivajiNagar', 2),
+(104, 'Suresh', 'KarveNagar', 5),
+(105, 'Brijesh', 'ShivajiNagar', 4);
+
+A(i) Create a view for customer names starting with “B”
+CREATE VIEW CustomersStartingWithB AS
+SELECT cust_name
+FROM Customer
+WHERE cust_name LIKE 'B%';
+
+SELECT * FROM CustomersStartingWithB;
+
+A(ii) List all customers staying in ShivajiNagar
+SELECT cust_name, cust_address
+FROM Customer
+WHERE cust_address = 'ShivajiNagar';
+
+B) Stored Function for Metallic Cars (Price 100000–500000)
+Function must return all details of metallic-colored cars within given price range.
+CREATE OR REPLACE FUNCTION metallic_cars()
+RETURNS TABLE(car_code INT, c_name VARCHAR, c_price INT, color_type VARCHAR) AS
+$$
+BEGIN
+    RETURN QUERY
+    SELECT car_code, c_name, c_price, color_type
+    FROM Car
+    WHERE color_type = 'metallic'
+      AND c_price BETWEEN 100000 AND 500000;
+END;
+$$ LANGUAGE plpgsql;
+
+SELECT * FROM metallic_cars();
+
+slip8
+8.Consider the following database:
+Policy (pno, pname, premium_amt, policy_type) Customer (cno, cname. city, agent_name)
+The relationship is as follows: Policy-Customer: many-to-one. The “policy_type” can
+havevalues as “Yearly”, “Half-yearly” or “Monthly”
+A) Create above database in PostgreSQL and insert sufficient records. and
+Execute the following queries in PostGreSQL
+i) Increases the premium amount for Monthly policies by 10%.
+ii) Display the policy_type wise count of policies.
+B) Create a stored function named as names as “max_premium” which will find max
+premium amount.
+
+A) Create Tables & Insert Records
+1. Create Tables
+CREATE TABLE Policy (
+    pno INT PRIMARY KEY,
+    pname VARCHAR(50),
+    premium_amt NUMERIC(10,2),
+    policy_type VARCHAR(20)
+        CHECK (policy_type IN ('Yearly', 'Half-yearly', 'Monthly'))
+);
+
+CREATE TABLE Customer (
+    cno INT PRIMARY KEY,
+    cname VARCHAR(50),
+    city VARCHAR(50),
+    agent_name VARCHAR(50),
+    pno INT REFERENCES Policy(pno)
+);
+
+2. Insert Sample Records
+INSERT INTO Policy VALUES
+(1, 'Life Secure', 15000, 'Yearly'),
+(2, 'Health Plus', 8000, 'Monthly'),
+(3, 'Family Protect', 12000, 'Half-yearly'),
+(4, 'Child Care', 5000, 'Monthly'),
+(5, 'Senior Shield', 20000, 'Yearly');
+
+INSERT INTO Customer VALUES
+(101, 'Amit', 'Pune', 'Rajesh', 1),
+(102, 'Sneha', 'Mumbai', 'Kiran', 2),
+(103, 'Riya', 'Pune', 'Rajesh', 3),
+(104, 'Bharat', 'Nashik', 'Mahesh', 2),
+(105, 'Karan', 'Solapur', 'Kiran', 4);
+
+A(i) Increase premium amount for Monthly policies by 10%
+UPDATE Policy
+SET premium_amt = premium_amt * 1.10
+WHERE policy_type = 'Monthly';
+
+SELECT * FROM Policy;
+
+A(ii) Display policy_type wise count of policies
+
+SELECT policy_type, COUNT(*) AS total_policies
+FROM Policy
+GROUP BY policy_type;
+
+B) Create stored function “max_premium” to find maximum premium
+
+CREATE OR REPLACE FUNCTION max_premium()
+RETURNS NUMERIC AS
+$$
+DECLARE
+    max_amt NUMERIC;
+BEGIN
+    SELECT MAX(premium_amt) INTO max_amt
+    FROM Policy;
+
+    RETURN max_amt;
+END;
+$$ LANGUAGE plpgsql;
+
+SELECT max_premium();
+
+slip9
+9.Consider the following database:
+Project (pno, pname, start_date, budget, status) Project Status Constraints: C – completed,
+P- Progressive, I-Incomplete
+Department (dno, dname, HOD, no_of_staff)
+The relationship is as follows: Project- Department Many to One.
+A) Create above database in PostgreSQL and insert sufficient records. and
+Execute the following queries in PostGreSQL
+i) Create a view to display the HOD name of Computer department
+ii) All project names having budget more than 35000.
+B) Write a stored function using cursors to display names of all projects which are “in
+progress”.
+
+A) Create Tables & Insert Records
+1. Create Tables
+CREATE TABLE Department (
+    dno INT PRIMARY KEY,
+    dname VARCHAR(50),
+    HOD VARCHAR(50),
+    no_of_staff INT
+);
+
+CREATE TABLE Project (
+    pno INT PRIMARY KEY,
+    pname VARCHAR(50),
+    start_date DATE,
+    budget INT,
+    status CHAR(1) CHECK (status IN ('C','P','I')),
+    dno INT REFERENCES Department(dno)
+);
+
+2. Insert Sample Records
+INSERT INTO Department VALUES
+(1, 'Computer', 'Dr. Patil', 40),
+(2, 'Mechanical', 'Dr. Joshi', 55),
+(3, 'Electrical', 'Dr. Kulkarni', 30);
+
+INSERT INTO Project VALUES
+(101, 'AI Research', '2024-01-15', 50000, 'P', 1),
+(102, 'Robotics Arm', '2023-06-10', 30000, 'C', 2),
+(103, 'IoT Project', '2024-02-05', 45000, 'P', 1),
+(104, 'Smart Grid', '2022-12-01', 28000, 'I', 3),
+(105, 'DBMS Tool', '2024-03-20', 60000, 'C', 1);
+
+A(i) Create a View: HOD of Computer Department
+CREATE VIEW Computer_HOD AS
+SELECT HOD
+FROM Department
+WHERE dname = 'Computer';
+
+SELECT * FROM Computer_HOD;
+
+A(ii) Display all project names with budget > 35000
+SELECT pname
+FROM Project
+WHERE budget > 35000;
+
+B) Stored Function Using Cursor: Display all “In Progress” Projects
+
+Stored Function
+CREATE OR REPLACE FUNCTION in_progress_projects()
+RETURNS TABLE(project_name VARCHAR) AS
+$$
+DECLARE
+    proj_cursor CURSOR FOR
+        SELECT pname FROM Project WHERE status = 'P';
+    proj_record RECORD;
+BEGIN
+    OPEN proj_cursor;
+
+    LOOP
+        FETCH proj_cursor INTO proj_record;
+        EXIT WHEN NOT FOUND;
+
+        -- Return each project name
+        project_name := proj_record.pname;
+        RETURN NEXT;
+    END LOOP;
+
+    CLOSE proj_cursor;
+END;
+$$ LANGUAGE plpgsql;
+
+SELECT * FROM in_progress_projects();
+
+slip10
+10.Consider the following database:
+Account ( acct_no, acct_type, balance, branch_name) Customer (cust_no, cust_name,
+cust_city)
+Relationships: Customer-Account :1-M. acct_type can be “saving” or “current”
+A) Create above database in PostgreSQL and insert sufficient records.
+and
+Execute the following queries in PostGreSQL
+i) Find the total balance at branch “M.G.Road”.
+ii) Delete the record whose cust_name is .
+B) Write a stored function using cursors to print names of all
+
+A) Create Tables & Insert Records
+1. Create Tables
+CREATE TABLE Customer (
+    cust_no INT PRIMARY KEY,
+    cust_name VARCHAR(50),
+    cust_city VARCHAR(50)
+);
+
+CREATE TABLE Account (
+    acct_no INT PRIMARY KEY,
+    acct_type VARCHAR(20) CHECK(acct_type IN ('saving','current')),
+    balance NUMERIC(12,2),
+    branch_name VARCHAR(50),
+    cust_no INT REFERENCES Customer(cust_no)
+);
+
+2. Insert Sample Records
+INSERT INTO Customer VALUES
+(1, 'Amit', 'Pune'),
+(2, 'Brijesh', 'Mumbai'),
+(3, 'Riya', 'Nashik'),
+(4, 'Neha', 'Pune');
+
+INSERT INTO Account VALUES
+(101, 'saving', 50000, 'M.G.Road', 1),
+(102, 'current', 30000, 'Kothrud', 2),
+(103, 'saving', 80000, 'M.G.Road', 3),
+(104, 'current', 20000, 'Shivaji Nagar', 4),
+(105, 'saving', 25000, 'M.G.Road', 1);
+
+A(i) Total balance at branch “M.G.Road”
+SELECT SUM(balance) AS total_balance
+FROM Account
+WHERE branch_name = 'M.G.Road';
+
+A(ii) Delete the record whose cust_name is '___'
+
+DELETE FROM Customer
+WHERE cust_name = 'Brijesh';
+
+slip11
+11.Consider the following database:
+Bus ( Bus_no , capacity ,depot_name)
+
+Route (Route_no ,source ,destination ,no_of_stations )
+Relationship : Bus-Route : M-1. Bus capacity is not null
+A) Create above database in PostgreSQL and insert sufficient records.
+and
+Execute the following queries in PostGreSQL
+i) Delete Bus details whose Bus number is .
+ii) Create a view to display the route details having number of stations &gt; 10.
+B) Write a stored function using cursors to accept route_no from the user and display
+number of stations of that route.
+
+A) Create Tables & Insert Records
+1. Create Tables in PostgreSQL
+CREATE TABLE Route (
+    route_no INT PRIMARY KEY,
+    source VARCHAR(50),
+    destination VARCHAR(50),
+    no_of_stations INT
+);
+
+CREATE TABLE Bus (
+    bus_no INT PRIMARY KEY,
+    capacity INT NOT NULL,
+    depot_name VARCHAR(50),
+    route_no INT REFERENCES Route(route_no)
+);
+
+2. Insert Sample Records
+INSERT INTO Route VALUES
+(1, 'Pune', 'Mumbai', 12),
+(2, 'Pune', 'Nashik', 8),
+(3, 'Mumbai', 'Nagpur', 18),
+(4, 'Delhi', 'Jaipur', 6);
+
+INSERT INTO Bus VALUES
+(101, 50, 'ShivajiNagar', 1),
+(102, 40, 'Swargate', 2),
+(103, 55, 'Dadar', 3),
+(104, 45, 'ShivajiNagar', 3),
+(105, 30, 'Nigdi', 4);
+
+A(i) Delete Bus Details Whose Bus Number is ___
+
+DELETE FROM Bus
+WHERE bus_no = 102;
+
+A(ii) Create a View Showing Routes with More Than 10 Stations
+CREATE VIEW Large_Routes AS
+SELECT route_no, source, destination, no_of_stations
+FROM Route
+WHERE no_of_stations > 10;
+
+SELECT * FROM Large_Routes;
+
+slip12
+12.Consider the following database:
+Bus (bus_no, capacity, depot_name)
+Driver (driver_no, driver_name, license_no, address, age)
+The relationship is as follows: Bus and Driver: M-M with the descriptive attribute
+Date_of_duty.
+A) Create above database in PostgreSQL and insert sufficient records. and
+Execute the following queries in PostGreSQL
+i) Give the names of all drivers starting with ‘S’.
+ii) Create a view to display all bus details of depot.
+B) Write a trigger which will fire before insert or update on Driver having license_no less
+than 0. (Raise user defined exception and give appropriate message)
+
+1. Create Tables
+Bus Table
+CREATE TABLE Bus (
+    bus_no INT PRIMARY KEY,
+    capacity INT NOT NULL,
+    depot_name VARCHAR(50)
+);
+
+Driver Table
+CREATE TABLE Driver (
+    driver_no INT PRIMARY KEY,
+    driver_name VARCHAR(50),
+    license_no INT,
+    address VARCHAR(100),
+    age INT
+);
+
+Bus_Driver (Junction Table)
+CREATE TABLE Bus_Driver (
+    bus_no INT REFERENCES Bus(bus_no),
+    driver_no INT REFERENCES Driver(driver_no),
+    date_of_duty DATE,
+    PRIMARY KEY (bus_no, driver_no)
+);
+
+2. Insert Sample Records
+Insert into Bus
+INSERT INTO Bus VALUES
+(101, 50, 'ShivajiNagar'),
+(102, 40, 'Swargate'),
+(103, 55, 'Dadar');
+
+Insert into Driver
+INSERT INTO Driver VALUES
+(1, 'Suresh', 12345, 'Pune', 40),
+(2, 'Sameer', 23567, 'Mumbai', 45),
+(3, 'Ravi', 34567, 'Nashik', 38),
+(4, 'Sunil', 98765, 'Pune', 50);
+
+Insert into Bus_Driver
+INSERT INTO Bus_Driver VALUES
+(101, 1, '2024-05-10'),
+(101, 2, '2024-05-11'),
+(102, 3, '2024-06-01'),
+(103, 4, '2024-06-05');
+
+A(i) Names of all drivers starting with ‘S’
+SELECT driver_name
+FROM Driver
+WHERE driver_name LIKE 'S%';
+
+A(ii) Create a view to display all bus details of depot
+CREATE VIEW ShivajiNagar_Buses AS
+SELECT *
+FROM Bus
+WHERE depot_name = 'ShivajiNagar';
+
+To display the view:
+
+SELECT * FROM ShivajiNagar_Buses;
+
+B) Trigger Before INSERT or UPDATE
+Requirement:
+
+1. Create Function for Trigger
+CREATE OR REPLACE FUNCTION check_license_no()
+RETURNS TRIGGER AS
+$$
+BEGIN
+    IF NEW.license_no < 0 THEN
+        RAISE EXCEPTION 'Invalid License Number: license_no cannot be negative';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+2. Create Trigger
+CREATE TRIGGER trg_check_license
+BEFORE INSERT OR UPDATE ON Driver
+FOR EACH ROW
+EXECUTE FUNCTION check_license_no();
+
+3. Test the Trigger
+Valid Insert
+INSERT INTO Driver VALUES (5, 'Shahid', 56789, 'Pune', 30);
+
+Invalid Insert (will raise exception)
+INSERT INTO Driver VALUES (6, 'Sarang', -55, 'Mumbai', 28);
+
+slip13
+13.Consider the following database:
+Room (room_no, room_name, room_type, charges) Guest (Guest_code, Gname, city, no_of
+persons)
+The relationship is as follows: Room-Guest: one-to-one. The room_type can have values as
+either ‘AC’ or ‘NonAC’.
+A) Create above database in PostgreSQL and insert sufficient records. and
+Execute the following queries in PostGreSQL
+i) Create a view to display all guests whose name starts with “S”.
+ii) Increase the charges of all AC rooms by 15%
+B) Write a Store Function Display Guest Name which is in ‘AC’ Room.
+
+A) Create Tables & Insert Records
+
+1. Create Tables
+Room Table
+CREATE TABLE Room (
+    room_no INT PRIMARY KEY,
+    room_name VARCHAR(50),
+    room_type VARCHAR(10) CHECK (room_type IN ('AC','NonAC')),
+    charges NUMERIC(10,2)
+);
+
+Guest Table
+CREATE TABLE Guest (
+    guest_code INT PRIMARY KEY,
+    gname VARCHAR(50),
+    city VARCHAR(50),
+    no_of_persons INT,
+    room_no INT UNIQUE REFERENCES Room(room_no)
+);
+
+2. Insert Sample Records
+Insert Rooms
+INSERT INTO Room VALUES
+(101, 'Deluxe-1', 'AC', 3000),
+(102, 'Deluxe-2', 'NonAC', 1500),
+(103, 'Suite-1', 'AC', 4500),
+(104, 'Standard-1', 'NonAC', 1200);
+
+Insert Guests
+INSERT INTO Guest VALUES
+(1, 'Suresh', 'Pune', 2, 101),
+(2, 'Ravi', 'Mumbai', 3, 102),
+(3, 'Sunita', 'Nashik', 1, 103),
+(4, 'Amit', 'Delhi', 2, 104);
+
+A(i) Create View: All Guest Names Starting With “S”
+CREATE VIEW Guest_Starts_With_S AS
+SELECT gname, city, room_no
+FROM Guest
+WHERE gname LIKE 'S%';
+
+To display:
+
+SELECT * FROM Guest_Starts_With_S;
+
+A(ii) Increase Charges of All AC Rooms by 15%
+UPDATE Room
+SET charges = charges * 1.15
+WHERE room_type = 'AC';
+
+To verify:
+
+SELECT * FROM Room;
+
+B) Stored Function: Display Guest Names in AC Rooms
+Stored Function
+
+CREATE OR REPLACE FUNCTION guests_in_ac_rooms()
+RETURNS TABLE(guest_name VARCHAR) AS
+$$
+BEGIN
+    RETURN QUERY
+    SELECT g.gname
+    FROM Guest g
+    JOIN Room r ON g.room_no = r.room_no
+    WHERE r.room_type = 'AC';
+END;
+$$ LANGUAGE plpgsql;
+
+Execute Function
+SELECT * FROM guests_in_ac_rooms();
+
+slip14
+14.Consider the following database:
+Game (gcode, gname, noofplayers, coachname, captain_name) Player (pno, pname)
+There exists a one-to-many relationship between Game and Player
+A) Create above database in PostgreSQL and insert sufficient records. and
+Execute the following queries in PostGreSQL
+i) Display all details of game “kho kho‟.
+
+ii) Update the coach name from “ ” to “ ” for game “hockey”.
+B) Write a trigger which will fire before insert or update on Game having gcode less than 0.
+(Raise User defined exception and give appropriate message)
+
+A) CREATE DATABASE & INSERT RECORDS
+1. Create Tables
+GAME Table
+CREATE TABLE Game (
+    gcode INT PRIMARY KEY,
+    gname VARCHAR(30),
+    noofplayers INT,
+    coachname VARCHAR(30),
+    captain_name VARCHAR(30)
+);
+
+PLAYER Table
+
+CREATE TABLE Player (
+    pno INT PRIMARY KEY,
+    pname VARCHAR(30),
+    gcode INT REFERENCES Game(gcode)
+);
+
+2. Insert Sample Records
+Insert Game Records
+INSERT INTO Game VALUES
+(101, 'kho kho', 12, 'Ramesh Patil', 'Ajay Shinde'),
+(102, 'hockey', 11, 'Vikas Rana', 'Suresh Yadav'),
+(103, 'cricket', 11, 'Mahesh Desai', 'Rohit Sharma');
+
+Insert Player Records
+INSERT INTO Player VALUES
+(1, 'Sahil', 101),
+(2, 'Rohit', 101),
+(3, 'Arjun', 102),
+(4, 'Manoj', 103);
+
+A i) Display all details of game “kho kho”
+SELECT * FROM Game
+WHERE gname = 'kho kho';
+
+A ii) Update the coach name for game “hockey”
+
+UPDATE Game
+SET coachname = 'New Coach Name'
+WHERE gname = 'hockey';
+
+B) TRIGGER – Fire BEFORE INSERT or UPDATE if gcode < 0
+
+1. Create Function for Trigger
+CREATE OR REPLACE FUNCTION check_gcode()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.gcode < 0 THEN
+        RAISE EXCEPTION 'Error: gcode cannot be less than 0';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+2. Create Trigger
+CREATE TRIGGER trg_check_gcode
+BEFORE INSERT OR UPDATE ON Game
+FOR EACH ROW
+EXECUTE FUNCTION check_gcode();
+
+15.Consider the following database:
+Customer (cust_no, cust_name, city)
+Loan (loan_no, loan_amt) loan_amt should be &gt; 0.
+Relation between Customer and Loan is Many to Many.
+A) Create above database in PostgreSQL and insert sufficient records. and
+Execute the following queries in PostGreSQL
+i) Create a view to display all customers whose name starts with &#39;A&#39;.
+ii) Change city ‘Pune’ to ‘Mumbai’ for customer ‘ ’
+B) Write a stored function using cursors to display details of all customers sorted by city
+names.
+
+A) CREATE DATABASE & INSERT RECORDS
+1. Create Tables
+CUSTOMER Table
+CREATE TABLE Customer (
+    cust_no INT PRIMARY KEY,
+    cust_name VARCHAR(40),
+    city VARCHAR(40)
+);
+
+LOAN Table
+
+CREATE TABLE Loan (
+    loan_no INT PRIMARY KEY,
+    loan_amt NUMERIC CHECK (loan_amt > 0)
+);
+
+CUSTOMER–LOAN M-M Relationship Table
+CREATE TABLE Customer_Loan (
+    cust_no INT REFERENCES Customer(cust_no),
+    loan_no INT REFERENCES Loan(loan_no),
+    PRIMARY KEY (cust_no, loan_no)
+);
+
+2. Insert Sample Records
+Insert Customers
+INSERT INTO Customer VALUES
+(1, 'Amit', 'Pune'),
+(2, 'Anita', 'Delhi'),
+(3, 'Suresh', 'Pune'),
+(4, 'Arjun', 'Nashik');
+
+Insert Loans
+INSERT INTO Loan VALUES
+(201, 50000),
+(202, 120000),
+(203, 30000);
+
+Insert Customer–Loan Relationship
+INSERT INTO Customer_Loan VALUES
+(1, 201),
+(1, 202),
+(2, 203),
+(4, 201);
+
+A i) Create a view to display customers whose name starts with 'A'
+CREATE VIEW view_customers_A AS
+SELECT * FROM Customer
+WHERE cust_name LIKE 'A%';
+
+A ii) Change city ‘Pune’ to ‘Mumbai’ for a specific customer
+UPDATE Customer
+SET city = 'Mumbai'
+WHERE cust_name = 'Amit' AND city = 'Pune';
+
+B) Stored Function Using Cursor – Display customers sorted by city
+CREATE OR REPLACE FUNCTION display_customers_by_city()
+RETURNS TABLE(cust_no INT, cust_name VARCHAR, city VARCHAR) AS $$
+DECLARE
+    cur CURSOR FOR 
+        SELECT cust_no, cust_name, city 
+        FROM Customer
+        ORDER BY city;
+    rec RECORD;
+BEGIN
+    OPEN cur;
+    
+    LOOP
+        FETCH cur INTO rec;
+        EXIT WHEN NOT FOUND;
+        cust_no := rec.cust_no;
+        cust_name := rec.cust_name;
+        city := rec.city;
+        RETURN NEXT;
+    END LOOP;
+
+    CLOSE cur;
+END;
+$$ LANGUAGE plpgsql;
+
+To Execute the Function
+SELECT * FROM display_customers_by_city();
+
+sip16
+16.Consider the following database:
+Item (item_no, name, quantity) Supplier (s_no, name, city)
+The relationship is as follows: Item-Supplier: many-to-many.
+A) Create above database in PostgreSQL and insert sufficient records. and
+Execute the following queries in PostGreSQL
+i) Create a view to display the details of the suppliers whose name begins with the alphabet
+“M”.
+ii) Display the count of items.
+B) Write a stored function to find the minimum quantity of item.
+
+A) CREATE DATABASE & INSERT RECORDS
+1. Create Tables
+ITEM Table
+CREATE TABLE Item (
+    item_no INT PRIMARY KEY,
+    name VARCHAR(40),
+    quantity INT
+);
+
+SUPPLIER Table
+CREATE TABLE Supplier (
+    s_no INT PRIMARY KEY,
+    name VARCHAR(40),
+    city VARCHAR(40)
+);
+
+ITEM–SUPPLIER (Many-to-Many) Relationship Table
+CREATE TABLE Item_Supplier (
+    item_no INT REFERENCES Item(item_no),
+    s_no INT REFERENCES Supplier(s_no),
+    PRIMARY KEY (item_no, s_no)
+);
+
+2. Insert Sample Records
+Insert Items
+INSERT INTO Item VALUES
+(1, 'Keyboard', 50),
+(2, 'Mouse', 150),
+(3, 'Monitor', 30),
+(4, 'CPU', 20);
+
+Insert Suppliers
+INSERT INTO Supplier VALUES
+(101, 'Mahesh Traders', 'Pune'),
+(102, 'Metro Supplies', 'Mumbai'),
+(103, 'Sun Enterprises', 'Delhi'),
+(104, 'Milan Electronics', 'Surat');
+
+Insert M-M Relationship
+INSERT INTO Item_Supplier VALUES
+(1, 101),
+(2, 102),
+(3, 103),
+(4, 101),
+(1, 104);
+
+A i) Create a view of suppliers whose name begins with 'M'
+CREATE VIEW view_suppliers_M AS
+SELECT * FROM Supplier
+WHERE name LIKE 'M%';
+
+A ii) Display the count of items
+SELECT COUNT(*) AS total_items
+FROM Item;
+
+B) Stored Function to Find Minimum Quantity of Item
+CREATE OR REPLACE FUNCTION min_item_quantity()
+RETURNS INT AS $$
+DECLARE
+    min_qty INT;
+BEGIN
+    SELECT MIN(quantity) INTO min_qty FROM Item;
+    RETURN min_qty;
+END;
+$$ LANGUAGE plpgsql;
+
+Execute the Function
+SELECT min_item_quantity();
+
+slip17
+17.Consider the following database:
+Doctor (dno, dname, addr, phone_no, specialization) Patient (pno, pat_name, city, disease)
+The relationship is as follows: Doctor-Patient: many-to-many.
+A) Create above database in PostgreSQL and insert sufficient records. and
+Execute the following queries in PostGreSQL
+i) Give the list of all patients who are suffering from “Fever”.
+ii) Create a view to display to find the specialization and phone numbers of all doctors from
+Alandi.
+B) Write a stored function using cursors to display all the details of all Patients
+From Nashik city
+
+A) CREATE DATABASE & INSERT RECORDS
+1. Create Tables
+DOCTOR Table
+CREATE TABLE Doctor (
+    dno INT PRIMARY KEY,
+    dname VARCHAR(40),
+    addr VARCHAR(100),
+    phone_no VARCHAR(15),
+    specialization VARCHAR(40)
+);
+
+PATIENT Table
+CREATE TABLE Patient (
+    pno INT PRIMARY KEY,
+    pat_name VARCHAR(40),
+    city VARCHAR(40),
+    disease VARCHAR(40)
+);
+
+MANY–TO–MANY Relationship Table: Doctor_Patient
+CREATE TABLE Doctor_Patient (
+    dno INT REFERENCES Doctor(dno),
+    pno INT REFERENCES Patient(pno),
+    PRIMARY KEY (dno, pno)
+);
+
+2. Insert Sample Records
+Insert Doctors
+INSERT INTO Doctor VALUES
+(1, 'Dr. Sharma', 'Alandi', '9876543210', 'Physician'),
+(2, 'Dr. Patil', 'Pune', '9988776655', 'Cardiologist'),
+(3, 'Dr. Mehta', 'Alandi', '9123456780', 'ENT'),
+(4, 'Dr. Khan', 'Mumbai', '9090909090', 'Dermatologist');
+
+Insert Patients
+INSERT INTO Patient VALUES
+(101, 'Rohan', 'Nashik', 'Fever'),
+(102, 'Sneha', 'Pune', 'Cold'),
+(103, 'Amit', 'Nashik', 'Diabetes'),
+(104, 'Kiran', 'Mumbai', 'Fever');
+
+Insert Doctor–Patient Mapping
+INSERT INTO Doctor_Patient VALUES
+(1, 101),
+(1, 104),
+(2, 102),
+(3, 103),
+(4, 101);
+
+A (i) List all patients suffering from "Fever"
+SELECT pat_name 
+FROM Patient
+WHERE disease = 'Fever';
+
+A (ii) Create view for specialization & phone numbers of doctors from Alandi
+CREATE VIEW view_alandi_doctors AS
+SELECT specialization, phone_no
+FROM Doctor
+WHERE addr = 'Alandi';
+
+B) Stored Function Using Cursor to Display All Patient Details From Nashik
+CREATE OR REPLACE FUNCTION patients_from_nashik()
+RETURNS TABLE (pno INT, pat_name VARCHAR, city VARCHAR, disease VARCHAR) AS
+$$
+DECLARE
+    cur CURSOR FOR 
+        SELECT * FROM Patient WHERE city = 'Nashik';
+
+    rec Patient%ROWTYPE;
+BEGIN
+    OPEN cur;
+
+    LOOP
+        FETCH cur INTO rec;
+        EXIT WHEN NOT FOUND;
+
+        pno := rec.pno;
+        pat_name := rec.pat_name;
+        city := rec.city;
+        disease := rec.disease;
+        RETURN NEXT;
+    END LOOP;
+
+    CLOSE cur;
+END;
+$$ LANGUAGE plpgsql;
+
+Execute the Function
+SELECT * FROM patients_from_nashik();
+
+slip18
+18.Consider the following database:
+Student (rno, name, city)
+Subject (subno, subname, teachername)
+
+Relation between Customer and product is Many to Many with descriptive attribute mark.
+A) Create above database in PostgreSQL and insert sufficient records. and
+Execute the following queries in PostGreSQL
+i) Create a view to display all students from city .
+ii) Delete record of a student named .
+B) Create a Function Display name of all Teacher who teaches subject ‘OS’.
+
+A) CREATE DATABASE & INSERT RECORDS
+1. Student Table
+CREATE TABLE Student (
+    rno INT PRIMARY KEY,
+    name VARCHAR(40),
+    city VARCHAR(40)
+);
+
+2. Subject Table
+CREATE TABLE Subject (
+    subno INT PRIMARY KEY,
+    subname VARCHAR(40),
+    teachername VARCHAR(40)
+);
+
+MANY–TO–MANY Table with descriptive attribute mark
+
+CREATE TABLE Student_Subject (
+    rno INT REFERENCES Student(rno),
+    subno INT REFERENCES Subject(subno),
+    mark INT,
+    PRIMARY KEY (rno, subno)
+);
+
+Insert Sample Records
+Insert into Student
+INSERT INTO Student VALUES
+(1, 'Rohan', 'Pune'),
+(2, 'Sneha', 'Mumbai'),
+(3, 'Amit', 'Nashik'),
+(4, 'Kiran', 'Pune');
+
+Insert into Subject
+INSERT INTO Subject VALUES
+(101, 'OS', 'Prof. Mehta'),
+(102, 'DBMS', 'Prof. Joshi'),
+(103, 'DSA', 'Prof. Sharma');
+
+Insert into Student_Subject
+INSERT INTO Student_Subject VALUES
+(1, 101, 85),
+(2, 102, 90),
+(3, 101, 75),
+(4, 103, 88);
+
+A (i) Create a view to display all students from a given city
+CREATE VIEW view_students_pune AS
+SELECT * FROM Student
+WHERE city = 'Pune';
+
+A (ii) Delete the record of a student with a given name
+DELETE FROM Student
+WHERE name = 'Amit';
+
+B) Function to Display Name of All Teachers Who Teach Subject 'OS'
+CREATE OR REPLACE FUNCTION teachers_of_os()
+RETURNS TABLE(teachername VARCHAR) AS
+$$
+BEGIN
+    RETURN QUERY
+    SELECT teachername
+    FROM Subject
+    WHERE subname = 'OS';
+END;
+$$ LANGUAGE plpgsql;
+
+Execute the Function
+SELECT * FROM teachers_of_os();
+
+slip19
+19.Consider the following database:
+Employee (emp_no, emp_name, city, designation, salary) Project (project_no,
+project_name, status, start_date)
+The relationship is as follows: Employee and Project: many-to-one.
+A) Create above database in PostgreSQL and insert sufficient records. and
+Execute the following queries in PostGreSQL
+i) Count the number of Projects which are “in progress”.
+ii) Increase the salaries of all employees working on project 10 by 5%.
+B) Create a stored function named as names as “max_salary” which will find maximum
+salary of an employee.
+
+A) TABLE CREATION + INSERT RECORDS + QUERIES
+Create the Tables
+Project Table
+CREATE TABLE Project (
+    project_no INT PRIMARY KEY,
+    project_name VARCHAR(50),
+    status VARCHAR(20),
+    start_date DATE
+);
+
+Employee Table (Many-to-One relationship using project_no FK)
+CREATE TABLE Employee (
+    emp_no INT PRIMARY KEY,
+    emp_name VARCHAR(50),
+    city VARCHAR(40),
+    designation VARCHAR(40),
+    salary NUMERIC,
+    project_no INT REFERENCES Project(project_no)
+);
+
+Insert Sample Records
+Insert into Project
+INSERT INTO Project VALUES
+(10, 'AI System', 'in progress', '2024-01-01'),
+(20, 'Bank App', 'completed', '2023-12-01'),
+(30, 'E-Commerce System', 'in progress', '2024-02-01');
+
+Insert into Employee
+INSERT INTO Employee VALUES
+(1, 'Rohan', 'Pune', 'Developer', 45000, 10),
+(2, 'Sneha', 'Mumbai', 'Tester', 38000, 10),
+(3, 'Amit', 'Nashik', 'Manager', 70000, 20),
+(4, 'Kiran', 'Pune', 'Developer', 50000, 30);
+
+A(i) Count the number of projects that are “in progress”
+SELECT COUNT(*) AS in_progress_projects
+FROM Project
+WHERE status = 'in progress';
+
+A(ii) Increase salaries of employees working on project 10 by 5%
+UPDATE Employee
+SET salary = salary * 1.05
+WHERE project_no = 10;
+
+B) Stored Function “max_salary” to find maximum employee salary
+CREATE OR REPLACE FUNCTION max_salary()
+RETURNS NUMERIC AS
+$$
+DECLARE
+    highest_sal NUMERIC;
+BEGIN
+    SELECT MAX(salary) INTO highest_sal FROM Employee;
+    RETURN highest_sal;
+END;
+$$ LANGUAGE plpgsql;
+
+Execute the function
+SELECT max_salary();
+
+slip20
+20.Consider the following database:
+Project (pno, pname, start_date, budget, status) Project Status Constraints: C – completed,
+P- Progressive, I-Incomplete
+Department (dno, dname, HOD, no_of_staff)
+The relationship is as follows: Project- Department Many to One.
+A) Create above database in PostgreSQL and insert sufficient records. and
+Execute the following queries in PostGreSQL
+i) Create a view to display the HOD name of Computer department
+ii) All project names having budget more than 35000.
+B) Write a stored function using cursors to display names of all projects which are “in
+progress”.
+
+A) CREATE TABLES + INSERT RECORDS + QUERIES
+Create the Tables
+Department Table
+CREATE TABLE Department (
+    dno INT PRIMARY KEY,
+    dname VARCHAR(40),
+    HOD VARCHAR(40),
+    no_of_staff INT
+);
+
+CREATE TABLE Project (
+    pno INT PRIMARY KEY,
+    pname VARCHAR(50),
+    start_date DATE,
+    budget NUMERIC,
+    status CHAR(1) CHECK(status IN ('C', 'P', 'I')),
+    dno INT REFERENCES Department(dno)
+);
+
+Insert Sample Records
+Insert into Department
+INSERT INTO Department VALUES
+(1, 'Computer', 'Dr. Sharma', 25),
+(2, 'Mechanical', 'Dr. Patil', 30),
+(3, 'Civil', 'Dr. Mehta', 20);
+
+Insert into Project
+INSERT INTO Project VALUES
+(101, 'AI Research', '2024-01-01', 50000, 'P', 1),
+(102, 'Robotics Lab', '2023-12-01', 30000, 'C', 2),
+(103, 'E-Gov System', '2024-02-01', 60000, 'P', 1),
+(104, 'Bridge Model', '2023-11-15', 25000, 'I', 3);
+
+A(i) View to display HOD name of Computer Department
+CREATE VIEW view_computer_hod AS
+SELECT HOD
+FROM Department
+WHERE dname = 'Computer';
+
+A(ii) List all project names with budget more than 35000
+SELECT pname
+FROM Project
+WHERE budget > 35000;
+
+B) Stored Function Using Cursor to Display All “Progressive” Projects
+
+CREATE OR REPLACE FUNCTION progressive_projects()
+RETURNS TABLE (project_name VARCHAR) AS
+$$
+DECLARE
+    cur CURSOR FOR 
+        SELECT pname FROM Project WHERE status = 'P';
+
+    rec RECORD;
+BEGIN
+    OPEN cur;
+
+    LOOP
+        FETCH cur INTO rec;
+        EXIT WHEN NOT FOUND;
+
+        project_name := rec.pname;
+        RETURN NEXT;
+    END LOOP;
+
+    CLOSE cur;
+END;
+$$ LANGUAGE plpgsql;
+
+Execute the Function
+SELECT * FROM progressive_projects();
+
+slip21
+21.Consider the following database:
+Student (rno, name, city) Teacher(tno, tname, phone_no, salary)
+The relationship is as follows: Student-Teacher: many-to-many with subject as a descriptive
+attribute.
+A) Create above database in PostgreSQL and insert sufficient records. and
+Execute the following queries in PostGreSQL
+i) Display the count of students from city .
+ii) Change the phone number of “Prof. Khadake” to “9970018903”
+
+B) Write a trigger which will fire before insert or update on student having Roll No
+less than or equal to zero.(Raise user defined exception and give appropriate message).
+
+A) TABLE CREATION + INSERT RECORDS + QUERIES
+Create Tables
+Student Table
+CREATE TABLE Student (
+    rno INT PRIMARY KEY,
+    name VARCHAR(40),
+    city VARCHAR(40)
+);
+
+Teacher Table
+CREATE TABLE Teacher (
+    tno INT PRIMARY KEY,
+    tname VARCHAR(40),
+    phone_no VARCHAR(15),
+    salary NUMERIC
+);
+
+Many-to-Many Table with descriptive attribute subject
+CREATE TABLE Student_Teacher (
+    rno INT REFERENCES Student(rno),
+    tno INT REFERENCES Teacher(tno),
+    subject VARCHAR(40),
+    PRIMARY KEY (rno, tno, subject)
+);
+
+Insert Sample Records
+Insert Students
+INSERT INTO Student VALUES
+(1, 'Rohan', 'Pune'),
+(2, 'Sneha', 'Mumbai'),
+(3, 'Amit', 'Pune'),
+(4, 'Kiran', 'Nashik');
+
+Insert Teachers
+INSERT INTO Teacher VALUES
+(10, 'Prof. Khadake', '9876543210', 50000),
+(20, 'Prof. Patil', '9080706050', 55000),
+(30, 'Prof. Mehta', '9123456789', 60000);
+
+Insert Student–Teacher Mapping
+INSERT INTO Student_Teacher VALUES
+(1, 10, 'DBMS'),
+(2, 20, 'OS'),
+(3, 10, 'CN'),
+(4, 30, 'Maths');
+
+A(i) Display count of students from a given city
+SELECT COUNT(*) AS student_count
+FROM Student
+WHERE city = 'Pune';
+
+A(ii) Change phone number of “Prof. Khadake” to “9970018903”
+UPDATE Teacher
+SET phone_no = '9970018903'
+WHERE tname = 'Prof. Khadake';
+
+B) Trigger — Prevent Insert/Update of Student with Roll No ≤ 0
+A) TABLE CREATION + INSERT RECORDS + QUERIES
+Create Tables
+Student Table
+CREATE TABLE Student (
+    rno INT PRIMARY KEY,
+    name VARCHAR(40),
+    city VARCHAR(40)
+);
+
+Teacher Table
+CREATE TABLE Teacher (
+    tno INT PRIMARY KEY,
+    tname VARCHAR(40),
+    phone_no VARCHAR(15),
+    salary NUMERIC
+);
+
+Many-to-Many Table with descriptive attribute subject
+CREATE TABLE Student_Teacher (
+    rno INT REFERENCES Student(rno),
+    tno INT REFERENCES Teacher(tno),
+    subject VARCHAR(40),
+    PRIMARY KEY (rno, tno, subject)
+);
+
+Insert Sample Records
+Insert Students
+INSERT INTO Student VALUES
+(1, 'Rohan', 'Pune'),
+(2, 'Sneha', 'Mumbai'),
+(3, 'Amit', 'Pune'),
+(4, 'Kiran', 'Nashik');
+
+Insert Teachers
+INSERT INTO Teacher VALUES
+(10, 'Prof. Khadake', '9876543210', 50000),
+(20, 'Prof. Patil', '9080706050', 55000),
+(30, 'Prof. Mehta', '9123456789', 60000);
+
+Insert Student–Teacher Mapping
+INSERT INTO Student_Teacher VALUES
+(1, 10, 'DBMS'),
+(2, 20, 'OS'),
+(3, 10, 'CN'),
+(4, 30, 'Maths');
+
+A(i) Display count of students from a given city
+SELECT COUNT(*) AS student_count
+FROM Student
+WHERE city = 'Pune';
+
+A(ii) Change phone number of “Prof. Khadake” to “9970018903”
+UPDATE Teacher
+SET phone_no = '9970018903'
+WHERE tname = 'Prof. Khadake';
+
+B) Trigger — Prevent Insert/Update of Student with Roll No ≤ 0
+Step 1: Create Exception Function
+CREATE OR REPLACE FUNCTION check_student_rno()
+RETURNS TRIGGER AS
+$$
+BEGIN
+    IF NEW.rno <= 0 THEN
+        RAISE EXCEPTION 'Invalid Roll Number: Roll No must be greater than 0';
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+Step 2: Create Trigger
+CREATE TRIGGER trg_check_student_rno
+BEFORE INSERT OR UPDATE ON Student
+FOR EACH ROW
+EXECUTE FUNCTION check_student_rno();
+
+INSERT INTO Student VALUES (0, 'Test', 'Pune');
+
+CREATE OR REPLACE FUNCTION check_student_rno()
+RETURNS TRIGGER AS
+$$
+BEGIN
+    IF NEW.rno <= 0 THEN
+        RAISE EXCEPTION 'Invalid Roll Number: Roll No must be greater than 0';
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+Step 2: Create Trigger
+CREATE TRIGGER trg_check_student_rno
+BEFORE INSERT OR UPDATE ON Student
+FOR EACH ROW
+EXECUTE FUNCTION check_student_rno();
+
+INSERT INTO Student VALUES (0, 'Test', 'Pune');
+
+slip22
+22.Consider the following database:
+Customer (cust_no, cust_name, city)
+Loan (loan_no, loan_amt) loan_amt should be &gt; 0.
+Relation between Customer and Loan is Many to Many.
+A) Create above database in PostgreSQL and insert sufficient records. and
+Execute the following queries in PostGreSQL
+i) Create a view to display all customers whose name starts with &#39;A&#39;.
+ii) Change city ‘Pune’ to ‘Mumbai’ for customer ‘ ’
+B) Write a stored function using cursors to display details of all customers sorted by city
+names.
+
+A) Create Database + Insert Records + Execute Queries
+Create Tables
+CREATE TABLE Customer(
+    cust_no INT PRIMARY KEY,
+    cust_name VARCHAR(50),
+    city VARCHAR(30)
+);
+
+CREATE TABLE Loan(
+    loan_no INT PRIMARY KEY,
+    loan_amt NUMERIC CHECK(loan_amt > 0)
+);
+
+-- Junction table for Many-to-Many
+CREATE TABLE Customer_Loan(
+    cust_no INT REFERENCES Customer(cust_no),
+    loan_no INT REFERENCES Loan(loan_no),
+    PRIMARY KEY(cust_no, loan_no)
+);
+
+Insert Sufficient Records
+INSERT INTO Customer VALUES
+(1, 'Amit Shah', 'Pune'),
+(2, 'Anita Kulkarni', 'Nashik'),
+(3, 'Rohan Patil', 'Pune'),
+(4, 'Akshay More', 'Mumbai'),
+(5, 'Kiran Desai', 'Nagpur');
+
+INSERT INTO Loan VALUES
+(101, 50000),
+(102, 150000),
+(103, 200000),
+(104, 10000);
+
+INSERT INTO Customer_Loan VALUES
+(1, 101),
+(1, 103),
+(2, 102),
+(3, 104),
+(4, 103),
+(5, 101);
+
+A-i) Create a view to display all customers whose name starts with 'A'
+CREATE VIEW view_customer_A AS
+SELECT * 
+FROM Customer
+WHERE cust_name LIKE 'A%';
+
+SELECT * FROM view_customer_A;
+
+A-ii) Change city ‘Pune’ to ‘Mumbai’ for a given customer
+UPDATE Customer
+SET city = 'Mumbai'
+WHERE cust_name = 'Rohan Patil' AND city = 'Pune';
+
+B) Stored Function Using Cursor
+CREATE OR REPLACE FUNCTION display_customers_by_city()
+RETURNS void AS $$
+DECLARE
+    cur CURSOR FOR
+        SELECT cust_no, cust_name, city
+        FROM Customer
+        ORDER BY city;
+
+    rec RECORD;
+BEGIN
+    OPEN cur;
+
+    LOOP
+        FETCH cur INTO rec;
+        EXIT WHEN NOT FOUND;
+
+        RAISE NOTICE 'Customer No: %, Name: %, City: %',
+            rec.cust_no, rec.cust_name, rec.city;
+    END LOOP;
+
+    CLOSE cur;
+END;
+$$ LANGUAGE plpgsql;
+
+Execute Function
+SELECT display_customers_by_city();
+
+slip23
+23.Consider the following database:
+Book (bid, btitle, price, publication) Author (aid, aname, mobile number, city)
+Relation between Author and Book is one to Many
+A) Create above database in PostgreSQL and insert sufficient records. and
+Execute the following queries in PostGreSQL
+i) Update mobile number of author named to 9844567822
+ii) Create a view to display details of books written by author .
+B) Create a stored function named as “max_price” which will find maximum book price.
+
+A) CREATE TABLES + INSERT RECORDS + QUERIES
+Create Tables
+CREATE TABLE Author(
+    aid INT PRIMARY KEY,
+    aname VARCHAR(50),
+    mobile_no BIGINT,
+    city VARCHAR(30)
+);
+
+CREATE TABLE Book(
+    bid INT PRIMARY KEY,
+    btitle VARCHAR(100),
+    price NUMERIC,
+    publication VARCHAR(50),
+    aid INT REFERENCES Author(aid)
+);
+
+Insert Sufficient Records
+INSERT INTO Author VALUES
+(1, 'Ramesh Patil', 9876543210, 'Pune'),
+(2, 'Sanjay Deshmukh', 9988776655, 'Mumbai'),
+(3, 'Anita Kulkarni', 9123456780, 'Nashik');
+
+INSERT INTO Book VALUES
+(101, 'DBMS Concepts', 550, 'Pearson', 1),
+(102, 'Operating Systems', 620, 'McGraw Hill', 1),
+(103, 'Computer Networks', 720, 'Wiley', 2),
+(104, 'Python Programming', 450, 'TechPress', 3),
+(105, 'Data Science Basics', 820, 'OReilly', 2);
+
+A-i) Update mobile number of an author
+UPDATE Author
+SET mobile_no = 9844567822
+WHERE aname = 'Ramesh Patil';
+
+A-ii) Create a view to display details of books written by a given author
+CREATE VIEW view_books_by_author AS
+SELECT b.bid, b.btitle, b.price, b.publication, a.aname
+FROM Book b
+JOIN Author a ON b.aid = a.aid
+WHERE a.aname = 'Sanjay Deshmukh';
+
+SELECT * FROM view_books_by_author;
+
+B) Stored Function: max_price
+CREATE OR REPLACE FUNCTION max_price()
+RETURNS NUMERIC AS $$
+DECLARE
+    maxp NUMERIC;
+BEGIN
+    SELECT MAX(price) INTO maxp FROM Book;
+    RETURN maxp;
+END;
+$$ LANGUAGE plpgsql;
+
+SELECT max_price();
+
+slip24
+24.Consider the following database:
+Item (item_no, name, quantity) Supplier (s_no, name, city)
+The relationship is as follows: Item-Supplier: many-to-many.
+A) Create above database in PostgreSQL and insert sufficient records. and
+Execute the following queries in PostGreSQL
+i) Create a view to display the details of the suppliers whose name begins with the alphabet
+“M”.
+ii) Display the count of items.
+B) Write a stored function to find the minimum quantity of item.
+
+A) CREATE TABLES + INSERT RECORDS + QUERIES
+Create Tables
+CREATE TABLE Item(
+    item_no INT PRIMARY KEY,
+    name VARCHAR(50),
+    quantity INT
+);
+
+CREATE TABLE Supplier(
+    s_no INT PRIMARY KEY,
+    name VARCHAR(50),
+    city VARCHAR(30)
+);
+
+-- Junction Table for M-M relationship
+CREATE TABLE Item_Supplier(
+    item_no INT REFERENCES Item(item_no),
+    s_no INT REFERENCES Supplier(s_no),
+    PRIMARY KEY (item_no, s_no)
+);
+
+Insert Sufficient Records
+INSERT INTO Item VALUES
+(1, 'Laptop', 25),
+(2, 'Keyboard', 100),
+(3, 'Mouse', 150),
+(4, 'Monitor', 40);
+
+INSERT INTO Supplier VALUES
+(10, 'Mahindra Electronics', 'Pune'),
+(11, 'Metro Suppliers', 'Mumbai'),
+(12, 'Digital World', 'Nashik'),
+(13, 'MegaTech Solutions', 'Delhi');
+
+INSERT INTO Item_Supplier VALUES
+(1, 10), (1, 11),
+(2, 11), (2, 12),
+(3, 13), (4, 10);
+
+A-i) View of Suppliers whose name begins with “M”
+CREATE VIEW view_suppliers_M AS
+SELECT *
+FROM Supplier
+WHERE name LIKE 'M%';
+
+SELECT * FROM view_suppliers_M;
+
+A-ii) Display the count of items
+SELECT COUNT(*) AS total_items FROM Item;
+
+B) Stored Function to Find Minimum Quantity of Item
+CREATE OR REPLACE FUNCTION min_quantity()
+RETURNS INT AS $$
+DECLARE
+    minq INT;
+BEGIN
+    SELECT MIN(quantity) INTO minq FROM Item;
+    RETURN minq;
+END;
+$$ LANGUAGE plpgsql;
+
+SELECT min_quantity();
+
+slip25
+25.Consider the following database:
+Sales_order(s_orderno, s_order_date, order_amt) Client(client_no, name, address)
+The relationship is as follows:Client and Sales_order: one-many. order_amt should be &gt; 0
+A) Create above database in PostgreSQL and insert sufficient records. and
+Execute the following queries in PostGreSQL
+
+i) Update the client address of all clients from “Nasik” to “Ahilyanagar”.
+ii) Add column order_status to the Sales_order table.
+B) Write a trigger which will fire before insert or update on Sales_order having s_order less
+than 0. (Raise User defined exception and give appropriate message)
+
+A) CREATE TABLES + INSERT RECORDS + QUERIES
+Create Tables
+CREATE TABLE Client(
+    client_no INT PRIMARY KEY,
+    name VARCHAR(50),
+    address VARCHAR(100)
+);
+
+CREATE TABLE Sales_order(
+    s_orderno INT PRIMARY KEY,
+    s_order_date DATE,
+    order_amt NUMERIC CHECK(order_amt > 0),
+    client_no INT REFERENCES Client(client_no)
+);
+
+Insert Sufficient Records
+INSERT INTO Client VALUES
+(1, 'Amit', 'Nasik'),
+(2, 'Sujal', 'Pune'),
+(3, 'Karan', 'Nasik'),
+(4, 'Priya', 'Mumbai');
+
+INSERT INTO Sales_order VALUES
+(101, '2024-02-10', 5000, 1),
+(102, '2024-03-12', 8000, 2),
+(103, '2024-02-15', 15000, 3),
+(104, '2024-01-05', 12000, 4);
+
+A-i) Update address from ‘Nasik’ to ‘Ahilyanagar’
+UPDATE Client
+SET address = 'Ahilyanagar'
+WHERE address = 'Nasik';
+
+A-ii) Add column order_status in Sales_order
+ALTER TABLE Sales_order
+ADD COLUMN order_status VARCHAR(20);
+
+B) Trigger to prevent s_orderno < 0
+Step 1: Create Trigger Function
+CREATE OR REPLACE FUNCTION validate_order_no()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.s_orderno < 0 THEN
+        RAISE EXCEPTION 'Order number cannot be less than 0';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+Step 2: Create Trigger
+CREATE TRIGGER trg_validate_orderno
+BEFORE INSERT OR UPDATE ON Sales_order
+FOR EACH ROW
+EXECUTE FUNCTION validate_order_no();
+
